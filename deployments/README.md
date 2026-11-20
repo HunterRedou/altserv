@@ -17,6 +17,7 @@
 | `sql/slow-queries.sql` | Investigation queries for a slow-query alert. |
 
 Runbooks are in `docs/runbooks`:
+- `aws-network.md`
 - `database-recovery.md`
 - `key-rotation.md`
 - `incident-response.md`

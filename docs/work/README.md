@@ -121,7 +121,7 @@ flowchart TD
   end
 
   subgraph P2[Phase 2: AWS]
-    WP07[WP-07 Terraform network]
+    WP07[WP-07 AWS network runbook]
     WP08[WP-08 Terraform RDS]
     WP09[WP-09 App runtime and secrets]
     WP10[WP-10 PITR drill]
