@@ -50,6 +50,8 @@ Last update: 2026-11-30.
 | WP-20i | Report write and submit | 4 | WP-20h | open |
 | WP-20j | Approval queue | 4 | WP-20i | open |
 | WP-21 | Billing switch | 3 | none | done (`165381e`) |
+| WP-22 | Visit correction reason out of audit metadata | 3 | none | open (before WP-20a) |
+| WP-23 | Keep access.denied audit rows | 3 | none | open (before WP-20a) |
 
 ## Decisions
 
