@@ -38,7 +38,18 @@ Last update: 2026-11-30.
 | WP-17 | Mail provider adapter | 3 | WP-06, D-1 | blocked |
 | WP-18 | Operator-only tenant | 3 | D-7, WP-05 | blocked |
 | WP-19 | Art. 15 export | 3 | none | open |
-| WP-20 | Pilot UI | 4 | D-5, D-6 | blocked |
+| WP-20 | Pilot UI (overview, htmx) | 4 | D-5, D-6 | split into WP-20a to WP-20j |
+| WP-20a | UI foundation | 4 | WP-21 | open |
+| WP-20b | Login and MFA | 4 | WP-20a | open |
+| WP-20c | Patient list and search | 4 | WP-20b | open |
+| WP-20d | Patient detail | 4 | WP-20c | open |
+| WP-20e | Assignments | 4 | WP-20d | open |
+| WP-20f | Users | 4 | WP-20b | open |
+| WP-20g | Visits | 4 | WP-20d | open |
+| WP-20h | Service search and activities | 4 | WP-20g | open |
+| WP-20i | Report write and submit | 4 | WP-20h | open |
+| WP-20j | Approval queue | 4 | WP-20i | open |
+| WP-21 | Billing switch | 3 | none | open |
 
 ## Decisions
 
@@ -48,8 +59,8 @@ Last update: 2026-11-30.
 | D-2 | RPO and RTO | answered |
 | D-3 | Activation and payment | answered |
 | D-4 | GDPR roles | partly answered (signer open) |
-| D-5 | Pilot UI | partly answered (technology open) |
-| D-6 | Pilot scope | answered (test data only; confirm two-stage gate) |
+| D-5 | Pilot UI | answered (htmx, 9 screens) |
+| D-6 | Pilot scope | answered (two stages) |
 | D-7 | Support model | answered |
 
 ## External reviews
@@ -63,6 +74,8 @@ Last update: 2026-11-30.
 | E-5 | Tax adviser | open |
 | E-6 | Penetration test | open |
 
-## Pilot gate
+## Pilot gates
 
-Closed. See `docs/work/gate.md`.
+Gate 1 (test pilot, synthetic data): closed.
+Gate 2 (live, real data): closed.
+See `docs/work/gate.md`.

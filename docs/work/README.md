@@ -13,7 +13,7 @@ not use real patient data before the pilot gate is closed.
 | `docs/work/STATUS.md` | One line for each work package, decision and review. |
 | `docs/work/decisions.md` | Owner decisions D-1 to D-7 with context. Local only: git ignores it because the repository is public. |
 | `docs/work/externals.md` | External reviews E-1 to E-6. |
-| `docs/work/gate.md` | The pilot gate. |
+| `docs/work/gate.md` | Gate 1 (test pilot) and gate 2 (live). |
 | `WP-xx.md` | One card for each work package. |
 
 ## Rules for each session
@@ -137,11 +137,13 @@ flowchart TD
     WP17[WP-17 Mail provider adapter]
     WP18[WP-18 Operator-only tenant]
     WP19[WP-19 Art. 15 export]
+    WP21[WP-21 Billing switch]
   end
 
   subgraph P4[Phase 4: pilot]
-    WP20[WP-20 Pilot UI]
-    GATE{{Pilot gate}}
+    WP20[WP-20a to WP-20j Pilot UI]
+    G1{{Gate 1: test pilot}}
+    GATE{{Gate 2: live}}
   end
 
   subgraph EXT[External reviews]
@@ -169,13 +171,18 @@ flowchart TD
   D7 --> WP18
   WP05 --> WP18
   D5 --> WP20
+  WP21 --> WP20
+  WP04 --> G1
+  WP09 --> G1
+  WP20 --> G1
+  G1 --> GATE
   D6 --> WP20
   D4 --> E1
   D4 --> E4
   D3 --> E5
   WP09 --> E6
 
-  WP10 & WP11 & WP12 & WP14 & WP16 & WP17 & WP18 & WP19 & WP20 --> GATE
+  WP10 & WP11 & WP12 & WP14 & WP16 & WP17 & WP18 & WP19 --> GATE
   E1 & E2 & E3 & E4 & E5 & E6 --> GATE
 ```
 
