@@ -25,7 +25,7 @@ Last update: 2026-11-30.
 | WP-04 | Separate DB roles | 0 | none | done (`f34f5b1`) |
 | WP-05 | Tenant status and manual activation | 0 | none | done (`2bdc85a`) |
 | WP-06 | Mail interface and fake mailer | 0 | none | done (`6a7e6cf`) |
-| WP-07 | AWS network (CLI runbook) | 2 | D-1 | in progress (owner must run runbook) |
+| WP-07 | AWS network (CLI runbook) | 2 | D-1 | in progress (moto test passes; owner must run runbook) |
 | WP-08 | AWS RDS (CLI runbook) | 2 | WP-07, WP-01, WP-04 | in progress (owner must run runbook after WP-07) |
 | WP-09 | App runtime and secrets | 2 | WP-08 | blocked |
 | WP-10 | PITR drill script and record | 2 | WP-08, D-2 | blocked |

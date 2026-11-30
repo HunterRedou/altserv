@@ -5,8 +5,9 @@ Make the network for altserv in `eu-central-1` with the AWS CLI. The database
 gets private subnets with no route to the internet. Only the app security
 group can reach the database on port 5432.
 
-Decision D-1: CLI runbook, no Terraform, single-AZ. This runbook makes no
-compute and no database. WP-08 makes the database, WP-09 the app runtime.
+Decision D-1: CLI runbook, no Terraform, single-AZ, app runtime ECS Express
+Mode. This runbook makes no compute and no database. WP-08 makes the
+database, WP-09 the app runtime.
 
 ## What this runbook makes
 
@@ -32,30 +33,31 @@ The default security group of the VPC gets all its rules removed.
 - ECS Express Mode and an Application Load Balancer also need two zones.
 
 ### Why public subnets
-The database never uses them. They hold the load balancer and the app tasks
-if the app runs on ECS Express Mode (see "App runtime" below). App Runner does
-not need them. Empty public subnets cost nothing.
+The database never uses them. They hold the ECS Express Mode load balancer
+and the app tasks (see "App runtime" below). Empty public subnets cost
+nothing.
 
 ### Cost
 VPC, subnets, route tables, internet gateway, security groups and the DB
 subnet group are free. This runbook makes no NAT gateway (about 35 EUR a month
 and more). WP-09 decides if the app needs one.
 
-## App runtime: check before WP-09
-D-1 chose App Runner. Since 2026-04-30 App Runner does not accept new
-customers. Only accounts that used App Runner before that date can make a new
-service. AWS recommends Amazon ECS Express Mode instead.
+## App runtime: ECS Express Mode
+D-1 (2026-11-30): the app runs on Amazon ECS Express Mode. App Runner does not
+accept new customers since 2026-04-30.
 
-This network works for both:
-- ECS Express Mode: give it the two public subnets. It makes an
-  internet-facing load balancer. The tasks get a public IP but accept traffic
-  only from the load balancer security group (WP-09 adds that rule to the app
-  group).
-- App Runner: make a VPC connector in the two private subnets with the app
-  security group. Outbound internet traffic from the app then needs a NAT
-  gateway or VPC endpoints.
-
-The owner must update the D-1 answer to question 3 before WP-09.
+How WP-09 uses this network:
+- Give Express Mode the two public subnets and the app security group. With
+  public subnets, Express Mode makes an internet-facing load balancer and
+  turns on a public IP for the tasks.
+- The tasks accept traffic only from the load balancer security group. WP-09
+  adds that one rule to the app group.
+- Outbound traffic (ECR, Secrets Manager, CloudWatch Logs, mail) goes through
+  the internet gateway on port 443. No NAT gateway is necessary for this path.
+- Do not give the private subnets to Express Mode. They have no route to the
+  internet gateway, so Express Mode would make an internal load balancer.
+- The first Express Mode service in the VPC sets the load balancer subnets
+  for all later services. Always give both public subnets.
 
 ## Preconditions
 - Do not use the root user. Do not write credentials in the repository or in
@@ -193,6 +195,7 @@ accident:
 DEFAULT_SG=$(aws ec2 describe-security-groups \
   --filters "Name=vpc-id,Values=$VPC_ID" "Name=group-name,Values=default" \
   --query 'SecurityGroups[0].GroupId' --output text)
+echo "DEFAULT_SG=$DEFAULT_SG" >> "$STATE"
 RULES=$(aws ec2 describe-security-group-rules \
   --filters "Name=group-id,Values=$DEFAULT_SG" \
   --query 'SecurityGroupRules[].[SecurityGroupRuleId,IsEgress]' --output text)
@@ -213,7 +216,8 @@ echo "DB_SUBNET_GROUP=altserv-$ENV-db" >> "$STATE"
 ```
 
 ## Verify
-Run all checks. Each one must print the expected value.
+Run all checks. Each one must print the expected value. In a new shell, run
+"Set the session" first so that the IDs come from the state file.
 
 ```bash
 # 1. DNS is on. Expect: True True
@@ -286,6 +290,9 @@ lookup() { # lookup <describe-command> <query> <name>
   echo "PRIVATE_RT=$(lookup describe-route-tables 'RouteTables[0].RouteTableId' "altserv-$ENV-private")"
   echo "APP_SG=$(lookup describe-security-groups 'SecurityGroups[0].GroupId' "altserv-$ENV-app")"
   echo "DB_SG=$(lookup describe-security-groups 'SecurityGroups[0].GroupId' "altserv-$ENV-db")"
+  echo "DEFAULT_SG=$(aws ec2 describe-security-groups \
+    --filters "Name=vpc-id,Values=$VPC_ID" "Name=group-name,Values=default" \
+    --query 'SecurityGroups[0].GroupId' --output text)"
   echo "IGW_ID=$(aws ec2 describe-internet-gateways \
     --filters "Name=attachment.vpc-id,Values=$VPC_ID" \
     --query 'InternetGateways[0].InternetGatewayId' --output text)"
@@ -303,8 +310,8 @@ No value may be `None`.
   `roles.sql` and goose from a one-off task in the app security group, or add
   an SSM-managed jump host to the app group. Do not open 5432 to an IP
   address.
-- WP-09: add the load balancer to app ingress rule. Decide App Runner or ECS
-  Express Mode first (see "App runtime").
+- WP-09: make the ECS Express Mode service in `PUBLIC_A` and `PUBLIC_B` with
+  `APP_SG`. Add the load balancer to app ingress rule (see "App runtime").
 
 ## Teardown
 Only for a test account or a failed first run. Delete the database (WP-08) and
