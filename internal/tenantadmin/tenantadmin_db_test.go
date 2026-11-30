@@ -147,7 +147,7 @@ func beginTx(t *testing.T, conn *sql.DB) (*sql.Tx, TenantRunner) {
 	return tx, run
 }
 
-func createPendingTenant(t *testing.T, tx *sql.Tx) db.Tenant {
+func createPendingTenant(t *testing.T, tx *sql.Tx) db.PublicTenantRow {
 	t.Helper()
 	tenant, err := db.New(tx).CreateTenant(context.Background(), db.CreateTenantParams{
 		Email:          "tenantadmin-" + uuid.NewString() + "@example.invalid",

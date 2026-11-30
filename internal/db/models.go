@@ -259,6 +259,70 @@ type PatientSearchToken struct {
 	CreatedAt  time.Time
 }
 
+type PublicLoginUserRow struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	Name           string
+	Email          string
+	Role           string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	HashedPassword string
+	DisabledAt     sql.NullTime
+	MfaEnabled     bool
+	Status         string
+}
+
+type PublicMfaChallengeRow struct {
+	TokenHash           []byte
+	TenantID            uuid.UUID
+	UserID              uuid.UUID
+	Purpose             string
+	ExpiresAt           time.Time
+	Attempts            int32
+	ConsumedAt          sql.NullTime
+	Name                string
+	Email               string
+	Role                string
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	MfaSecretEnc        []byte
+	MfaSecretKeyVersion sql.NullInt32
+	MfaEnabled          bool
+	DisabledAt          sql.NullTime
+	TenantStatus        string
+}
+
+type PublicPasswordResetTokenRow struct {
+	TenantID     uuid.UUID
+	UserID       uuid.UUID
+	ExpiresAt    time.Time
+	UsedAt       sql.NullTime
+	DisabledAt   sql.NullTime
+	TenantStatus string
+}
+
+type PublicSessionUserRow struct {
+	ID         uuid.UUID
+	Name       string
+	Email      string
+	Role       string
+	TenantID   uuid.UUID
+	MfaEnabled bool
+	CsrfToken  string
+}
+
+type PublicTenantRow struct {
+	ID         uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	Email      string
+	Ustid      string
+	Streetname string
+	Plz        string
+	Status     string
+}
+
 type Report struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID

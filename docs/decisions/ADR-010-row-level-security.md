@@ -28,8 +28,10 @@ return to their original state.
 
 ## Consequences
 - Tenant-scoped code must go through `db.WithTenant` / `db.WithTenantTx`.
-- Public paths (login lookup, tenant registration, verification, reset) still
-  use the privileged connection and are reviewed separately.
+- Public paths (login lookup, tenant registration, session lookup, MFA login,
+  reset) and the cross-tenant jobs go through `SECURITY DEFINER` functions
+  owned by `altserv_public` (migration 029, WP-04). That role has no
+  `BYPASSRLS`; its policies allow only the rows of one function.
 - Integration tests must cover positive access, negative isolation, missing
   context and cross-tenant writes.
 - Migrations must grant the app role access to new tenant-bound tables.
@@ -37,11 +39,15 @@ return to their original state.
 ## Risks
 - A query outside a tenant transaction silently sees nothing, which can look
   like missing data during development.
-- The privileged connection remains powerful; a bug there bypasses RLS.
-- `tenants_public_insert` allows public tenant creation; rate limiting and
-  abuse protection are still open.
+- The functions owned by `altserv_public` are the new exception. A bug in one
+  of them can expose the rows that its policies allow. Review them like any
+  `SECURITY DEFINER` code.
+- The VIES sweep still runs outside a tenant context and sees no rows as
+  `altserv_runtime` (removed in WP-16).
+- `tenants_public_insert` allows public tenant creation (since migration 029
+  only for `altserv_public`); rate limiting and abuse protection are still
+  open.
 
 ## Open questions
-- Should the public registration path use a dedicated least-privilege role?
 - How do platform admins legitimately read across tenants without weakening
   policies for everyone?

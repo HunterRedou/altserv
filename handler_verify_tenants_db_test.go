@@ -120,7 +120,7 @@ func newTestTx(t *testing.T, conn *sql.DB) (*sql.Tx, *db.Queries) {
 	return tx, db.New(tx)
 }
 
-func seedTenantAndUser(t *testing.T, queries *db.Queries) (db.Tenant, db.User) {
+func seedTenantAndUser(t *testing.T, queries *db.Queries) (db.PublicTenantRow, db.User) {
 	t.Helper()
 
 	ctx := context.Background()

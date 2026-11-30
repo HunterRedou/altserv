@@ -364,7 +364,7 @@ func createTenant(t *testing.T, queries *db.Queries, status string) db.Tenant {
 	t.Helper()
 
 	ctx := context.Background()
-	tenant, err := queries.CreateTenant(ctx, db.CreateTenantParams{
+	created, err := queries.CreateTenant(ctx, db.CreateTenantParams{
 		Email:          "tenant-" + uuid.NewString() + "@example.com",
 		Ustid:          "DE123456789",
 		Streetname:     "Teststrasse 1",
@@ -375,8 +375,8 @@ func createTenant(t *testing.T, queries *db.Queries, status string) db.Tenant {
 		t.Fatalf("create tenant: %v", err)
 	}
 
-	tenant, err = queries.UpdateTenantStatus(ctx, db.UpdateTenantStatusParams{
-		ID:     tenant.ID,
+	tenant, err := queries.UpdateTenantStatus(ctx, db.UpdateTenantStatusParams{
+		ID:     created.ID,
 		Status: status,
 	})
 	if err != nil {

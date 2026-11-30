@@ -59,31 +59,14 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context) error {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT users.id, users.name, users.email, users.role, users.tenant_id,
-       users.mfa_enabled, sessions.csrf_token
-FROM sessions
-JOIN users ON users.id = sessions.user_id
-JOIN tenants ON tenants.id = users.tenant_id
-WHERE sessions.token_hash = $1
-  AND sessions.revoked_at IS NULL
-  AND sessions.expires_at > NOW()
-  AND tenants.status = 'valid'
-  AND users.disabled_at IS NULL
+SELECT id, name, email, role, tenant_id, mfa_enabled, csrf_token FROM public_session_user($1::bytea)
 `
 
-type GetSessionUserRow struct {
-	ID         uuid.UUID
-	Name       string
-	Email      string
-	Role       string
-	TenantID   uuid.UUID
-	MfaEnabled bool
-	CsrfToken  string
-}
-
-func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error) {
+// Public path (middlewareAuth). The function of migration 029 returns a row
+// only for a live session of an enabled user in a valid tenant.
+func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (PublicSessionUserRow, error) {
 	row := q.db.QueryRowContext(ctx, getSessionUser, tokenHash)
-	var i GetSessionUserRow
+	var i PublicSessionUserRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

@@ -347,53 +347,14 @@ func (q *Queries) EnableUserMFA(ctx context.Context, arg EnableUserMFAParams) (U
 }
 
 const getMFAChallenge = `-- name: GetMFAChallenge :one
-SELECT
-  c.token_hash,
-  c.tenant_id,
-  c.user_id,
-  c.purpose,
-  c.expires_at,
-  c.attempts,
-  c.consumed_at,
-  u.name,
-  u.email,
-  u.role,
-  u.created_at,
-  u.updated_at,
-  u.mfa_secret_enc,
-  u.mfa_secret_key_version,
-  u.mfa_enabled,
-  u.disabled_at,
-  t.status AS tenant_status
-FROM mfa_challenges c
-JOIN users u ON u.id = c.user_id AND u.tenant_id = c.tenant_id
-JOIN tenants t ON t.id = c.tenant_id
-WHERE c.token_hash = $1
+SELECT token_hash, tenant_id, user_id, purpose, expires_at, attempts, consumed_at, name, email, role, created_at, updated_at, mfa_secret_enc, mfa_secret_key_version, mfa_enabled, disabled_at, tenant_status FROM public_mfa_challenge($1::bytea)
 `
 
-type GetMFAChallengeRow struct {
-	TokenHash           []byte
-	TenantID            uuid.UUID
-	UserID              uuid.UUID
-	Purpose             string
-	ExpiresAt           time.Time
-	Attempts            int32
-	ConsumedAt          sql.NullTime
-	Name                string
-	Email               string
-	Role                string
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	MfaSecretEnc        []byte
-	MfaSecretKeyVersion sql.NullInt32
-	MfaEnabled          bool
-	DisabledAt          sql.NullTime
-	TenantStatus        string
-}
-
-func (q *Queries) GetMFAChallenge(ctx context.Context, tokenHash []byte) (GetMFAChallengeRow, error) {
+// Public path (MFA login step two). It runs without a tenant context, so it
+// goes through the SECURITY DEFINER function of migration 029.
+func (q *Queries) GetMFAChallenge(ctx context.Context, tokenHash []byte) (PublicMfaChallengeRow, error) {
 	row := q.db.QueryRowContext(ctx, getMFAChallenge, tokenHash)
-	var i GetMFAChallengeRow
+	var i PublicMfaChallengeRow
 	err := row.Scan(
 		&i.TokenHash,
 		&i.TenantID,
@@ -417,51 +378,19 @@ func (q *Queries) GetMFAChallenge(ctx context.Context, tokenHash []byte) (GetMFA
 }
 
 const getPasswordResetToken = `-- name: GetPasswordResetToken :one
-SELECT
-  t.token_hash,
-  t.tenant_id,
-  t.user_id,
-  t.created_at,
-  t.expires_at,
-  t.used_at,
-  t.issued_by,
-  u.email,
-  u.role,
-  u.disabled_at,
-  tenants.status AS tenant_status
-FROM password_reset_tokens t
-JOIN users u ON u.id = t.user_id AND u.tenant_id = t.tenant_id
-JOIN tenants ON tenants.id = t.tenant_id
-WHERE t.token_hash = $1
+SELECT tenant_id, user_id, expires_at, used_at, disabled_at, tenant_status FROM public_password_reset_token($1::bytea)
 `
 
-type GetPasswordResetTokenRow struct {
-	TokenHash    []byte
-	TenantID     uuid.UUID
-	UserID       uuid.UUID
-	CreatedAt    time.Time
-	ExpiresAt    time.Time
-	UsedAt       sql.NullTime
-	IssuedBy     uuid.NullUUID
-	Email        string
-	Role         string
-	DisabledAt   sql.NullTime
-	TenantStatus string
-}
-
-func (q *Queries) GetPasswordResetToken(ctx context.Context, tokenHash []byte) (GetPasswordResetTokenRow, error) {
+// Public path (password reset confirmation). It runs without a tenant context,
+// so it goes through the SECURITY DEFINER function of migration 029.
+func (q *Queries) GetPasswordResetToken(ctx context.Context, tokenHash []byte) (PublicPasswordResetTokenRow, error) {
 	row := q.db.QueryRowContext(ctx, getPasswordResetToken, tokenHash)
-	var i GetPasswordResetTokenRow
+	var i PublicPasswordResetTokenRow
 	err := row.Scan(
-		&i.TokenHash,
 		&i.TenantID,
 		&i.UserID,
-		&i.CreatedAt,
 		&i.ExpiresAt,
 		&i.UsedAt,
-		&i.IssuedBy,
-		&i.Email,
-		&i.Role,
 		&i.DisabledAt,
 		&i.TenantStatus,
 	)

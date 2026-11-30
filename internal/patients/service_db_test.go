@@ -206,7 +206,7 @@ func seedPatientTenantAndUser(t *testing.T, queries *db.Queries) (db.Tenant, db.
 	t.Helper()
 
 	ctx := context.Background()
-	tenant, err := queries.CreateTenant(ctx, db.CreateTenantParams{
+	created, err := queries.CreateTenant(ctx, db.CreateTenantParams{
 		Email:          "tenant-" + uuid.NewString() + "@example.com",
 		Ustid:          "DE123456789",
 		Streetname:     "Teststrasse 1",
@@ -216,8 +216,8 @@ func seedPatientTenantAndUser(t *testing.T, queries *db.Queries) (db.Tenant, db.
 	if err != nil {
 		t.Fatalf("create tenant: %v", err)
 	}
-	tenant, err = queries.UpdateTenantStatus(ctx, db.UpdateTenantStatusParams{
-		ID:     tenant.ID,
+	tenant, err := queries.UpdateTenantStatus(ctx, db.UpdateTenantStatusParams{
+		ID:     created.ID,
 		Status: "valid",
 	})
 	if err != nil {

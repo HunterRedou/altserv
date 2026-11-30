@@ -269,10 +269,11 @@ PGPASSWORD="$MIGRATOR_PASSWORD" goose -dir internal/db/sql/schema postgres "$DSN
 PGPASSWORD="$MIGRATOR_PASSWORD" goose -dir internal/db/sql/schema postgres "$DSN user=altserv_migrator" version
 ```
 
-Expect `goose: version 28` (all migrations in `internal/db/sql/schema`).
+Expect `goose: version 29` (all migrations in `internal/db/sql/schema`).
 
-7.3. `TestRuntimeRoleCannotEscalate` against RDS. The test seeds rows as the
-connected user and then switches to `altserv_runtime`. The RDS master user
+7.3. `TestRuntimeRoleCannotEscalate` and `TestRuntimeRolePublicPaths`
+against RDS. The tests seed rows as the connected user and then switch to
+`altserv_runtime`. The RDS master user
 has `BYPASSRLS`, but no rights on the tables and cannot switch to the runtime
 role. Give it both for the test only, and take them back after the test:
 
@@ -282,15 +283,15 @@ PGPASSWORD="$MASTER_PASSWORD" psql "$DSN user=altserv_master" \
   -c "GRANT altserv_migrator TO CURRENT_USER WITH INHERIT TRUE"
 
 PGPASSWORD="$MASTER_PASSWORD" TEST_DB_URL="$DSN user=altserv_master" \
-  go test ./internal/db -run TestRuntimeRoleCannotEscalate -count=1 -v
+  go test ./internal/db . -run 'TestRuntimeRoleCannotEscalate|TestRuntimeRolePublicPaths' -count=1 -v
 
 PGPASSWORD="$MASTER_PASSWORD" psql "$DSN user=altserv_master" \
   -c "REVOKE altserv_runtime FROM CURRENT_USER" \
   -c "REVOKE altserv_migrator FROM CURRENT_USER"
 ```
 
-All four subtests must `PASS`. Do not skip the `REVOKE`. The test rolls back
-its rows. Run only this test against RDS: the other DB tests write data.
+All subtests must `PASS`. Do not skip the `REVOKE`. The tests roll back
+their rows. Run only these tests against RDS: the other DB tests write data.
 
 7.4. Close the session:
 
@@ -347,7 +348,7 @@ PGPASSWORD="$(aws secretsmanager get-secret-value --secret-id "$RUNTIME_SECRET_A
   psql "$DSN user=altserv_runtime" -tAc "select current_user, ssl from pg_stat_ssl where pid = pg_backend_pid()"
 ```
 
-Also check the output of step 7: `goose: version 28` and four `PASS` lines.
+Also check the output of step 7: `goose: version 29` and only `PASS` lines in 7.3.
 
 ## Clean up after step 7
 Delete the admin host and its role. Make it again with step 5 when a new
@@ -392,9 +393,9 @@ No value may be `None`.
   in the image. Never give the app the master or the migrator secret.
 - WP-09: run goose from a one-off task in the app security group with the
   migrator secret. Then this runbook needs no admin host.
-- WP-04 is still open: the public paths and three `SECURITY DEFINER`
-  functions do not work as `altserv_runtime`. Fix this before WP-09 switches
-  the app to the runtime role.
+- WP-04 is done: the public paths and the jobs work as `altserv_runtime`
+  (migration 029). Run `deployments/sql/roles.sql` again before goose: it
+  creates `altserv_public`, which migration 029 needs.
 - WP-10: restore with `restore-db-instance-to-point-in-time`. Use the same
   KMS key, subnet group, security group and parameter group.
 - WP-11: alarm on the automated backups and on `LatestRestorableTime`.

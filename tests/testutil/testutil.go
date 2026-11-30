@@ -124,7 +124,7 @@ func CreateTenantWithUser(t *testing.T, tx *sql.Tx, role string) (db.Tenant, db.
 
 	ctx := context.Background()
 	queries := db.New(tx)
-	tenant, err := queries.CreateTenant(ctx, db.CreateTenantParams{
+	created, err := queries.CreateTenant(ctx, db.CreateTenantParams{
 		Email:          "suite-" + uuid.NewString() + "@example.invalid",
 		Ustid:          "DE123456789",
 		Streetname:     "Teststrasse 1",
@@ -134,7 +134,7 @@ func CreateTenantWithUser(t *testing.T, tx *sql.Tx, role string) (db.Tenant, db.
 	if err != nil {
 		t.Fatalf("create tenant: %v", err)
 	}
-	tenant, err = queries.UpdateTenantStatus(ctx, db.UpdateTenantStatusParams{ID: tenant.ID, Status: "valid"})
+	tenant, err := queries.UpdateTenantStatus(ctx, db.UpdateTenantStatusParams{ID: created.ID, Status: "valid"})
 	if err != nil {
 		t.Fatalf("activate tenant: %v", err)
 	}

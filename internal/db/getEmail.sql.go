@@ -7,69 +7,28 @@ package db
 
 import (
 	"context"
-	"database/sql"
-	"time"
-
-	"github.com/google/uuid"
 )
 
 const getByEmail = `-- name: GetByEmail :one
-SELECT users.id, users.created_at, users.updated_at, name, users.hashed_password, users.email, tenant_id, role, disabled_at, mfa_secret_enc, mfa_secret_key_version, mfa_enabled, mfa_enrolled_at, tenants.id, tenants.created_at, tenants.updated_at, tenants.email, ustid, streetname, plz, tenants.hashed_password, status FROM users
-INNER JOIN tenants
-  ON tenants.id = users.tenant_id
-WHERE users.email = $1
+SELECT id, tenant_id, name, email, role, created_at, updated_at, hashed_password, disabled_at, mfa_enabled, status FROM public_login_user($1::text)
 `
 
-type GetByEmailRow struct {
-	ID                  uuid.UUID
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	Name                string
-	HashedPassword      string
-	Email               string
-	TenantID            uuid.UUID
-	Role                string
-	DisabledAt          sql.NullTime
-	MfaSecretEnc        []byte
-	MfaSecretKeyVersion sql.NullInt32
-	MfaEnabled          bool
-	MfaEnrolledAt       sql.NullTime
-	ID_2                uuid.UUID
-	CreatedAt_2         time.Time
-	UpdatedAt_2         time.Time
-	Email_2             string
-	Ustid               string
-	Streetname          string
-	Plz                 string
-	HashedPassword_2    string
-	Status              string
-}
-
-func (q *Queries) GetByEmail(ctx context.Context, email string) (GetByEmailRow, error) {
+// Public path (login, password reset request). It runs without a tenant
+// context, so it goes through the SECURITY DEFINER function of migration 029.
+func (q *Queries) GetByEmail(ctx context.Context, email string) (PublicLoginUserRow, error) {
 	row := q.db.QueryRowContext(ctx, getByEmail, email)
-	var i GetByEmailRow
+	var i PublicLoginUserRow
 	err := row.Scan(
 		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Email,
+		&i.Role,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.Name,
 		&i.HashedPassword,
-		&i.Email,
-		&i.TenantID,
-		&i.Role,
 		&i.DisabledAt,
-		&i.MfaSecretEnc,
-		&i.MfaSecretKeyVersion,
 		&i.MfaEnabled,
-		&i.MfaEnrolledAt,
-		&i.ID_2,
-		&i.CreatedAt_2,
-		&i.UpdatedAt_2,
-		&i.Email_2,
-		&i.Ustid,
-		&i.Streetname,
-		&i.Plz,
-		&i.HashedPassword_2,
 		&i.Status,
 	)
 	return i, err

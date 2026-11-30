@@ -203,7 +203,7 @@ func (cfg *apiConfig) consumeSecondFactor(ctx context.Context, q *db.Queries, us
 
 // recordMFAFailure increments the challenge counter and audits the failure.
 // It is best effort: a failed audit must not turn a 401 into a 500.
-func (cfg *apiConfig) recordMFAFailure(ctx context.Context, challenge db.GetMFAChallengeRow, requestID string) {
+func (cfg *apiConfig) recordMFAFailure(ctx context.Context, challenge db.PublicMfaChallengeRow, requestID string) {
 	cfg.metrics.IncLoginFailure()
 	_ = cfg.withTenant(ctx, challenge.TenantID, func(q *db.Queries) error {
 		attempts, err := q.IncrementMFAChallengeAttempts(ctx, challenge.TokenHash)

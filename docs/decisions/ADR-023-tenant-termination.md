@@ -37,8 +37,9 @@ The gate is transaction-local, so it cannot leak across pooled connections.
 
 ### Termination function
 
-`terminate_tenant(p_tenant_id UUID)` is `SECURITY DEFINER` and runs as the
-migration role. It:
+`terminate_tenant(p_tenant_id UUID)` is `SECURITY DEFINER`. Since migration
+029 (WP-04) it runs as `altserv_public`, not as the migration role, and RLS
+policies limit it to the one tenant. It:
 
 1. Validates that the tenant exists.
 2. Sets `app.allow_audit_delete = 'true'` for its own transaction.

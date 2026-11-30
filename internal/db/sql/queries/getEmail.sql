@@ -1,5 +1,4 @@
 -- name: GetByEmail :one
-SELECT * FROM users
-INNER JOIN tenants
-  ON tenants.id = users.tenant_id
-WHERE users.email = $1;
+-- Public path (login, password reset request). It runs without a tenant
+-- context, so it goes through the SECURITY DEFINER function of migration 029.
+SELECT * FROM public_login_user(sqlc.arg(email)::text);

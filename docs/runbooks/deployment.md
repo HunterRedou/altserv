@@ -21,14 +21,34 @@ docker push registry.example.invalid/altserv:"$GIT_SHA"
 ```
 
 ## Database roles
-Production uses three roles (WP-04). None is a superuser or the RDS master
-user.
+Production uses four roles (WP-04). None is a superuser, has `BYPASSRLS` or
+is the RDS master user.
 
 | Role | Login | Use |
 | --- | --- | --- |
 | `altserv_app` | no | Holds the table grants. The app switches to it with `SET LOCAL ROLE`. |
-| `altserv_migrator` | yes | Runs goose. Owns the tables, policies and functions. |
+| `altserv_public` | no | Owns the `SECURITY DEFINER` functions of the public paths and the cross-tenant jobs (migration 029). RLS policies give it only the rows of one function. Only `altserv_migrator` is a member. |
+| `altserv_migrator` | yes | Runs goose. Owns the tables, policies and the other functions. |
 | `altserv_runtime` | yes | The app connects as this role. Member of `altserv_app` only. |
+
+The app needs no privileged connection. Calls without a tenant context go
+through functions owned by `altserv_public` (migration 029):
+
+| Path | Function |
+| --- | --- |
+| Tenant registration | `public_create_tenant` |
+| Login, password reset request | `public_login_user` |
+| Session lookup | `public_session_user` |
+| MFA login | `public_mfa_challenge` |
+| Password reset confirmation | `public_password_reset_token` |
+| Session purge job | `purge_expired_auth_rows` |
+| Retention review job | `retention_review_candidates` |
+| Operator termination | `terminate_tenant` |
+
+Each function sets the key of its rows (email, token hash, tenant id or job
+scope) in a transaction-local `app.public_*` setting, and the policies for
+`altserv_public` match only that key. The settings have no effect for
+`altserv_app` or `altserv_runtime`.
 
 Do the steps in this order:
 1. The master user runs `deployments/sql/roles.sql` on the altserv database.
@@ -61,14 +81,25 @@ On AWS RDS (WP-08), `docs/runbooks/aws-rds.md` step 7 has the exact commands:
   `roles.sql` makes. To run `TestRuntimeRoleCannotEscalate` on RDS, grant the
   roles for the test only and revoke them after the test.
 
-Local development keeps the `postgres` user. The roles are optional there. To
-run `TestRuntimeRoleCannotEscalate`, run step 1 on `altserv_test` as
-`postgres`.
+Local development keeps the `postgres` user. The roles are optional there;
+migration 029 creates `altserv_public` when it does not exist. To run
+`TestRuntimeRoleCannotEscalate` and `TestRuntimeRolePublicPaths`, run step 1
+on `altserv_test` as `postgres`. `TestRuntimeRolePublicPaths` connects with
+the startup parameter `role=altserv_runtime` and runs the login, MFA, reset,
+session, purge, retention and termination paths as that role.
 
-Known gap: see "Notes" in `docs/work/WP-04.md`. The public paths (tenant
-registration, login lookup, session lookup) and three `SECURITY DEFINER`
-functions still need a role that bypasses RLS. Do not switch production to
-`altserv_runtime` before that is fixed.
+A database that `postgres` migrated has objects owned by `postgres`. Before
+`altserv_migrator` can run goose on it, a superuser must give the tables,
+sequences, views and functions to `altserv_migrator` (`ALTER ... OWNER TO`).
+Start a new database with steps 1 and 2 instead when you can.
+
+Known gaps:
+- `POST /reset` (dev only) runs `TRUNCATE tenants CASCADE`. `altserv_runtime`
+  has no `TRUNCATE`, so the route needs the dev `postgres` user.
+- The VIES sweep (`SelectPendingTenants`, `UpdateTenantStatus`,
+  `DeleteTenant` outside a tenant context) sees no rows as
+  `altserv_runtime`. A new tenant stays `pending` until an operator runs
+  `cmd/tenantadmin`. WP-16 removes VIES.
 
 ## Migrations
 Run goose before the new application only when the migration is backward
@@ -182,8 +213,9 @@ report or billing transaction.
   `terminate_tenant(tenant_id)` function and relaxes the audit trigger so a
   DELETE is allowed only when `app.allow_audit_delete = 'true'`.
 - Termination is an operator procedure, not an API. Run
-  `SELECT terminate_tenant('<tenant uuid>');` as the migration role or any
-  role with `EXECUTE` on the function.
+  `SELECT terminate_tenant('<tenant uuid>');` as the migration role or a
+  member of `altserv_app`. Since migration 029, `PUBLIC` has no `EXECUTE` on
+  it, and it runs as `altserv_public` with policies for the one tenant only.
 - Export the tenant's audit trail first if the contract requires evidence to
   survive. The function removes the audit rows.
 - Back up before terminating. A terminated tenant cannot be restored from the

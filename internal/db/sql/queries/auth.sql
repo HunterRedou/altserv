@@ -4,28 +4,9 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetMFAChallenge :one
-SELECT
-  c.token_hash,
-  c.tenant_id,
-  c.user_id,
-  c.purpose,
-  c.expires_at,
-  c.attempts,
-  c.consumed_at,
-  u.name,
-  u.email,
-  u.role,
-  u.created_at,
-  u.updated_at,
-  u.mfa_secret_enc,
-  u.mfa_secret_key_version,
-  u.mfa_enabled,
-  u.disabled_at,
-  t.status AS tenant_status
-FROM mfa_challenges c
-JOIN users u ON u.id = c.user_id AND u.tenant_id = c.tenant_id
-JOIN tenants t ON t.id = c.tenant_id
-WHERE c.token_hash = $1;
+-- Public path (MFA login step two). It runs without a tenant context, so it
+-- goes through the SECURITY DEFINER function of migration 029.
+SELECT * FROM public_mfa_challenge(sqlc.arg(token_hash)::bytea);
 
 -- name: IncrementMFAChallengeAttempts :one
 UPDATE mfa_challenges
@@ -134,22 +115,9 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetPasswordResetToken :one
-SELECT
-  t.token_hash,
-  t.tenant_id,
-  t.user_id,
-  t.created_at,
-  t.expires_at,
-  t.used_at,
-  t.issued_by,
-  u.email,
-  u.role,
-  u.disabled_at,
-  tenants.status AS tenant_status
-FROM password_reset_tokens t
-JOIN users u ON u.id = t.user_id AND u.tenant_id = t.tenant_id
-JOIN tenants ON tenants.id = t.tenant_id
-WHERE t.token_hash = $1;
+-- Public path (password reset confirmation). It runs without a tenant context,
+-- so it goes through the SECURITY DEFINER function of migration 029.
+SELECT * FROM public_password_reset_token(sqlc.arg(token_hash)::bytea);
 
 -- name: ConsumePasswordResetToken :one
 UPDATE password_reset_tokens

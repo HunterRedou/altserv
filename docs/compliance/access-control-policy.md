@@ -308,10 +308,9 @@ Entity ids are allowed.
 - No email delivery for reset tokens or MFA changes.
 - No user-facing session list or single-session revoke.
 - The pre-tenant authentication lookups (login, session, MFA challenge and
-  reset token) use the privileged connection because the tenant is not known
-  yet. ADR-010 records this as a path to review separately. Before production,
-  replace it with a narrow least-privilege function, not a superuser or
-  `BYPASSRLS` role.
+  reset token) and tenant registration run before the tenant is known. They
+  use narrow `SECURITY DEFINER` functions owned by `altserv_public`, which is
+  not a superuser and has no `BYPASSRLS` (migration 029, ADR-010).
 - The audit log is readable by `chef` for the own tenant; it is not readable by
   `employee`.
 - `platform_admin` is tenant-bound and has no cross-tenant support API. It must

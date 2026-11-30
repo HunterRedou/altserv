@@ -10,18 +10,13 @@ import (
 )
 
 const createTenant = `-- name: CreateTenant :one
-INSERT INTO tenants (id, created_at, updated_at, email, ustId, streetName, plz, hashed_password)
-VALUES (
-  gen_random_uuid(),
-  NOW(),
-  NOW(),
-  $1,
-  $2,
-  $3,
-  $4,
-  $5
+SELECT id, created_at, updated_at, email, ustid, streetname, plz, status FROM public_create_tenant(
+  $1::text,
+  $2::text,
+  $3::text,
+  $4::text,
+  $5::text
 )
-RETURNING id, created_at, updated_at, email, ustid, streetname, plz, hashed_password, status
 `
 
 type CreateTenantParams struct {
@@ -32,7 +27,9 @@ type CreateTenantParams struct {
 	HashedPassword string
 }
 
-func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error) {
+// Public registration. It runs without a tenant context, so it goes through
+// the SECURITY DEFINER function of migration 029.
+func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (PublicTenantRow, error) {
 	row := q.db.QueryRowContext(ctx, createTenant,
 		arg.Email,
 		arg.Ustid,
@@ -40,7 +37,7 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		arg.Plz,
 		arg.HashedPassword,
 	)
-	var i Tenant
+	var i PublicTenantRow
 	err := row.Scan(
 		&i.ID,
 		&i.CreatedAt,
@@ -49,7 +46,6 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.Ustid,
 		&i.Streetname,
 		&i.Plz,
-		&i.HashedPassword,
 		&i.Status,
 	)
 	return i, err

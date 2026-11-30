@@ -1,13 +1,10 @@
--- name: CreateTenant :one 
-INSERT INTO tenants (id, created_at, updated_at, email, ustId, streetName, plz, hashed_password)
-VALUES (
-  gen_random_uuid(),
-  NOW(),
-  NOW(),
-  $1,
-  $2,
-  $3,
-  $4,
-  $5
-)
-RETURNING *;
+-- name: CreateTenant :one
+-- Public registration. It runs without a tenant context, so it goes through
+-- the SECURITY DEFINER function of migration 029.
+SELECT * FROM public_create_tenant(
+  sqlc.arg(email)::text,
+  sqlc.arg(ustid)::text,
+  sqlc.arg(streetname)::text,
+  sqlc.arg(plz)::text,
+  sqlc.arg(hashed_password)::text
+);
