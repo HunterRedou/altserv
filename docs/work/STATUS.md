@@ -49,7 +49,7 @@ Last update: 2026-11-30.
 | WP-20h | Service search and activities | 4 | WP-20g | open |
 | WP-20i | Report write and submit | 4 | WP-20h | open |
 | WP-20j | Approval queue | 4 | WP-20i | open |
-| WP-21 | Billing switch | 3 | none | open |
+| WP-21 | Billing switch | 3 | none | done (`165381e`) |
 
 ## Decisions
 
