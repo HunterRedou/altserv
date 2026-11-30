@@ -86,6 +86,11 @@ type Config struct {
 	// in-process payer and is only allowed when PLATFORM=dev.
 	BillingTransmissionAdapter string
 
+	// BillingEnabled registers the billing routes. It is off by default: the
+	// test pilot (D-6) runs without billing. Billing data stays in the
+	// database either way.
+	BillingEnabled bool
+
 	// MailAdapter selects how account mails are sent. "none" (default) sends
 	// nothing. "log" logs recipient and subject and is only allowed when
 	// PLATFORM=dev. A real provider follows in WP-17.
@@ -235,6 +240,17 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("RETENTION_REVIEW_INTERVAL: %w", err)
 		}
 		cfg.RetentionReviewInterval = duration
+	}
+
+	if raw := os.Getenv("BILLING_ENABLED"); raw != "" {
+		switch raw {
+		case "true":
+			cfg.BillingEnabled = true
+		case "false":
+			cfg.BillingEnabled = false
+		default:
+			return Config{}, fmt.Errorf("BILLING_ENABLED must be true or false, got %q", raw)
+		}
 	}
 
 	if err := cfg.validate(); err != nil {

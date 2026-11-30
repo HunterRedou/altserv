@@ -353,6 +353,8 @@ func newSessionTestAPIConfig(t *testing.T, conn *sql.DB) (*apiConfig, *db.Querie
 		billingService:    billingService,
 		breakGlassService: breakGlassService,
 		retentionService:  retentionService,
+		// Billing is off by default; the billing flow tests need the routes.
+		billingEnabled: true,
 		tenantRunner: func(ctx context.Context, tenantID uuid.UUID, fn func(*db.Queries) error) error {
 			return db.WithTenantTx(ctx, tx, tenantID, fn)
 		},

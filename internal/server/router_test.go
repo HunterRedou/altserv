@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -113,5 +114,113 @@ func TestNewRouter(t *testing.T) {
 				t.Fatalf("status = %d, want %d", rec.Code, tt.want)
 			}
 		})
+	}
+}
+
+// billingRoutes are the routes the billing switch removes (WP-21).
+var billingRoutes = []string{
+	RouteReportBilling,
+	RouteGenerateBilling,
+	RouteReportBillingRuns,
+	RouteBillingRun,
+	RouteApproveBillingRun,
+	RouteVoidBillingRun,
+	RouteExportBillingCSV,
+	RouteExportBillingPDF,
+	RouteBillingRules,
+	RouteCreateBillingRule,
+	RouteBillingTransmit,
+	RouteTransmitBillingRun,
+	RouteBillingRunTransmissions,
+}
+
+// billingTestRouter wires every billing handler to 200. The auth stub accepts
+// every request as a logged-in chef, so a 404 can only come from the mux.
+func billingTestRouter(enabled bool) http.Handler {
+	ok := func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}
+	pass := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r)
+		})
+	}
+	return NewRouter(Handlers{
+		Health:                ok,
+		Ready:                 ok,
+		Metrics:               ok,
+		Reset:                 ok,
+		Tenant:                ok,
+		Login:                 ok,
+		LoginMFA:              ok,
+		PasswordResetRequest:  ok,
+		PasswordResetConfirm:  ok,
+		Me:                    ok,
+		ReportReadyForBilling: ok,
+		BillingGenerate:       ok,
+		BillingGetActive:      ok,
+		BillingListByReport:   ok,
+		BillingRunGet:         ok,
+		BillingApprove:        ok,
+		BillingVoid:           ok,
+		BillingExportCSV:      ok,
+		BillingExportPDF:      ok,
+		BillingRuleList:       ok,
+		BillingRuleCreate:     ok,
+		BillingTransmission:   ok,
+		BillingTransmit:       ok,
+		BillingTransmissions:  ok,
+		BillingEnabled:        enabled,
+		Auth:                  pass,
+		CSRF:                  pass,
+	})
+}
+
+// routeRequest turns a pattern such as "GET /api/billing-runs/{id}" into a
+// request with a concrete id.
+func routeRequest(t *testing.T, pattern string) *http.Request {
+	t.Helper()
+	method, path, found := strings.Cut(pattern, " ")
+	if !found {
+		t.Fatalf("pattern %q has no method", pattern)
+	}
+	path = strings.ReplaceAll(path, "{id}", "00000000-0000-0000-0000-000000000001")
+	return httptest.NewRequest(method, path, nil)
+}
+
+func TestBillingRoutesOffByDefault(t *testing.T) {
+	// The zero value of Handlers is the default: billing off.
+	if (Handlers{}).BillingEnabled {
+		t.Fatal("BillingEnabled defaults to true")
+	}
+	router := billingTestRouter(false)
+
+	for _, pattern := range billingRoutes {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, routeRequest(t, pattern))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s: status = %d, want 404", pattern, rec.Code)
+		}
+	}
+
+	// The report status flow stays the same.
+	for _, pattern := range []string{RouteReadyForBillingReport, RouteMe} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, routeRequest(t, pattern))
+		if rec.Code != http.StatusOK {
+			t.Errorf("%s: status = %d, want 200", pattern, rec.Code)
+		}
+	}
+}
+
+func TestBillingRoutesOn(t *testing.T) {
+	router := billingTestRouter(true)
+
+	for _, pattern := range append(billingRoutes, RouteReadyForBillingReport) {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, routeRequest(t, pattern))
+		if rec.Code != http.StatusOK {
+			t.Errorf("%s: status = %d, want 200", pattern, rec.Code)
+		}
 	}
 }

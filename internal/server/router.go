@@ -123,6 +123,10 @@ type Handlers struct {
 	DeletionRequestExecute http.HandlerFunc
 	DeletionRegisterList   http.HandlerFunc
 
+	// BillingEnabled registers the billing routes. When it is false they do
+	// not exist and answer 404, also for a chef.
+	BillingEnabled bool
+
 	Auth      func(http.Handler) http.Handler
 	CSRF      func(http.Handler) http.Handler
 	RequestID func(http.Handler) http.Handler
@@ -210,19 +214,21 @@ func NewRouter(h Handlers) http.Handler {
 	mux.Handle(RouteReturnReport, protected(h.ReportReturn))
 	mux.Handle(RouteReadyForBillingReport, protected(h.ReportReadyForBilling))
 	mux.Handle(RouteReportTransitions, protected(h.ReportTransitions))
-	mux.Handle(RouteReportBilling, protected(h.BillingGetActive))
-	mux.Handle(RouteGenerateBilling, protected(h.BillingGenerate))
-	mux.Handle(RouteReportBillingRuns, protected(h.BillingListByReport))
-	mux.Handle(RouteBillingRun, protected(h.BillingRunGet))
-	mux.Handle(RouteApproveBillingRun, protected(h.BillingApprove))
-	mux.Handle(RouteVoidBillingRun, protected(h.BillingVoid))
-	mux.Handle(RouteExportBillingCSV, protected(h.BillingExportCSV))
-	mux.Handle(RouteExportBillingPDF, protected(h.BillingExportPDF))
-	mux.Handle(RouteBillingRules, protected(h.BillingRuleList))
-	mux.Handle(RouteCreateBillingRule, protected(h.BillingRuleCreate))
-	mux.Handle(RouteBillingTransmit, protected(h.BillingTransmission))
-	mux.Handle(RouteTransmitBillingRun, protected(h.BillingTransmit))
-	mux.Handle(RouteBillingRunTransmissions, protected(h.BillingTransmissions))
+	if h.BillingEnabled {
+		mux.Handle(RouteReportBilling, protected(h.BillingGetActive))
+		mux.Handle(RouteGenerateBilling, protected(h.BillingGenerate))
+		mux.Handle(RouteReportBillingRuns, protected(h.BillingListByReport))
+		mux.Handle(RouteBillingRun, protected(h.BillingRunGet))
+		mux.Handle(RouteApproveBillingRun, protected(h.BillingApprove))
+		mux.Handle(RouteVoidBillingRun, protected(h.BillingVoid))
+		mux.Handle(RouteExportBillingCSV, protected(h.BillingExportCSV))
+		mux.Handle(RouteExportBillingPDF, protected(h.BillingExportPDF))
+		mux.Handle(RouteBillingRules, protected(h.BillingRuleList))
+		mux.Handle(RouteCreateBillingRule, protected(h.BillingRuleCreate))
+		mux.Handle(RouteBillingTransmit, protected(h.BillingTransmission))
+		mux.Handle(RouteTransmitBillingRun, protected(h.BillingTransmit))
+		mux.Handle(RouteBillingRunTransmissions, protected(h.BillingTransmissions))
+	}
 	mux.Handle(RouteBreakGlassGrants, protected(h.BreakGlassList))
 	mux.Handle(RouteCreateBreakGlassGrant, protected(h.BreakGlassRequest))
 	mux.Handle(RouteApproveBreakGlassGrant, protected(h.BreakGlassApprove))

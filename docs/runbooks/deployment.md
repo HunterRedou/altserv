@@ -283,7 +283,36 @@ report or billing transaction.
   ```
   The two table checks must be `false`; the function check must be `true`.
 
+## Billing switch
+
+- `BILLING_ENABLED` turns the billing API on or off. The values are `true` and
+  `false`. The default is `false`. Any other value stops the app at start.
+- The test pilot (D-6) runs with billing off. Leave the variable unset or set
+  `BILLING_ENABLED=false`.
+- With billing off, these routes are not registered and answer `404` for every
+  user, also for a chef:
+  `GET|POST /api/reports/{id}/billing`, `GET /api/reports/{id}/billing-runs`,
+  `GET /api/billing-runs/{id}`, `POST /api/billing-runs/{id}/approve`,
+  `POST /api/billing-runs/{id}/void`, `GET /api/billing-runs/{id}/export.csv`,
+  `GET /api/billing-runs/{id}/export.pdf`, `GET|POST /api/billing-rules`,
+  `GET /api/billing-transmission`, `POST /api/billing-runs/{id}/transmit`,
+  `GET /api/billing-runs/{id}/transmissions`.
+- `POST /api/reports/{id}/ready-for-billing` stays available. The report
+  status flow does not change.
+- The switch does not delete billing data or tables. Turning billing on again
+  shows the existing runs, rules and transmissions.
+- `GET /api/me` returns `billing_enabled`, so the UI can hide billing.
+- Verify after deploy (billing off):
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' -b "__Host-session=$SESSION" \
+    https://altserv.example/api/billing-rules
+  ```
+  The result must be `404`.
+- A change of the switch needs a restart. The routes are built at start.
+
 ## Billing transmission after deploy
+
+The checks in this section need `BILLING_ENABLED=true`.
 
 - Migration `internal/db/sql/schema/027_billing_transmission.sql` adds the
   append-only `billing_transmissions` table (ADR-026).

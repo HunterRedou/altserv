@@ -581,3 +581,35 @@ func TestLoadMailAdapter(t *testing.T) {
 		}
 	})
 }
+
+func TestLoadBillingEnabled(t *testing.T) {
+	cases := []struct {
+		value   string
+		want    bool
+		wantErr bool
+	}{
+		{value: "", want: false},
+		{value: "false", want: false},
+		{value: "true", want: true},
+		{value: "TRUE", wantErr: true},
+		{value: "1", wantErr: true},
+		{value: "yes", wantErr: true},
+	}
+	for _, tt := range cases {
+		setValidBaseEnv(t)
+		t.Setenv("BILLING_ENABLED", tt.value)
+		cfg, err := Load()
+		if tt.wantErr {
+			if err == nil || !strings.Contains(err.Error(), "BILLING_ENABLED") {
+				t.Fatalf("BILLING_ENABLED=%q: err = %v, want BILLING_ENABLED error", tt.value, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("BILLING_ENABLED=%q: Load: %v", tt.value, err)
+		}
+		if cfg.BillingEnabled != tt.want {
+			t.Fatalf("BILLING_ENABLED=%q: BillingEnabled = %v, want %v", tt.value, cfg.BillingEnabled, tt.want)
+		}
+	}
+}

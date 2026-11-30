@@ -55,11 +55,20 @@ func (cfg *apiConfig) handlerMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, User{
-		ID:       user.ID,
-		Name:     user.Name,
-		Email:    user.Email,
-		Role:     user.Role,
-		TenantID: user.TenantID,
+	respondWithJSON(w, http.StatusOK, meResponse{
+		User: User{
+			ID:       user.ID,
+			Name:     user.Name,
+			Email:    user.Email,
+			Role:     user.Role,
+			TenantID: user.TenantID,
+		},
+		BillingEnabled: cfg.billingEnabled,
 	})
+}
+
+// meResponse lets the UI hide billing when the operator turned it off.
+type meResponse struct {
+	User
+	BillingEnabled bool `json:"billing_enabled"`
 }

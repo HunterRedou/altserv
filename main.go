@@ -58,6 +58,7 @@ type apiConfig struct {
 	metricsToken         string
 	mailer               mail.Mailer
 	appBaseURL           string
+	billingEnabled       bool
 }
 
 func main() {
@@ -151,6 +152,7 @@ func main() {
 		metricsToken:         cfg.MetricsToken,
 		mailer:               mail.New(cfg.MailAdapter),
 		appBaseURL:           cfg.AppBaseURL,
+		billingEnabled:       cfg.BillingEnabled,
 	}
 
 	// Pick up tenants that were still pending when the previous process stopped.

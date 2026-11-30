@@ -138,6 +138,7 @@ func (cfg *apiConfig) routes() http.Handler {
 		DeletionRequestCancel:   retentionHandler.CancelDeletionRequest,
 		DeletionRequestExecute:  retentionHandler.ExecuteDeletion,
 		DeletionRegisterList:    retentionHandler.ListRegister,
+		BillingEnabled:          cfg.billingEnabled,
 		Auth:                    cfg.middlewareAuth,
 		CSRF:                    cfg.middlewareCSRF,
 		RequestID:               cfg.middlewareRequestID,
