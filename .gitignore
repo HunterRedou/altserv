@@ -3,4 +3,5 @@ out
 altserv
 .env
 firmverify.txt
-docs/
+docs/private/
+docs/work/decisions.md
