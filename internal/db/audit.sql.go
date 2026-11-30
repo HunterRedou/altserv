@@ -119,3 +119,65 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 	}
 	return items, nil
 }
+
+const listAuditEventsForPatient = `-- name: ListAuditEventsForPatient :many
+SELECT a.id, a.tenant_id, a.actor_user_id, a.action, a.entity_type, a.entity_id, a.occurred_at, a.request_id, a.metadata
+FROM audit_events a
+WHERE a.tenant_id = $1
+  AND (
+    (a.entity_type = 'patient' AND a.entity_id = $2::uuid)
+    OR a.metadata->>'patient_id' = $2::uuid::text
+    OR (a.entity_type = 'visit' AND a.entity_id IN (
+      SELECT v.id FROM visits v
+      WHERE v.tenant_id = $1 AND v.patient_id = $2::uuid
+    ))
+    OR (a.entity_type = 'report' AND a.entity_id IN (
+      SELECT r.id FROM reports r
+      WHERE r.tenant_id = $1 AND r.patient_id = $2::uuid
+    ))
+  )
+ORDER BY a.occurred_at ASC, a.id ASC
+LIMIT $3
+`
+
+type ListAuditEventsForPatientParams struct {
+	TenantID  uuid.UUID
+	PatientID uuid.UUID
+	RowLimit  int32
+}
+
+// Events about one patient: the patient record itself, events that carry the
+// patient id in the metadata, and events about the patient's visits and
+// reports. Used only by the Art. 15 access export.
+func (q *Queries) ListAuditEventsForPatient(ctx context.Context, arg ListAuditEventsForPatientParams) ([]AuditEvent, error) {
+	rows, err := q.db.QueryContext(ctx, listAuditEventsForPatient, arg.TenantID, arg.PatientID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditEvent
+	for rows.Next() {
+		var i AuditEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.ActorUserID,
+			&i.Action,
+			&i.EntityType,
+			&i.EntityID,
+			&i.OccurredAt,
+			&i.RequestID,
+			&i.Metadata,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

@@ -39,6 +39,24 @@ func (r *Repository) List(ctx context.Context, q *db.Queries, tenantID uuid.UUID
 		return nil, fmt.Errorf("list audit events: %w", err)
 	}
 
+	return toEventRecords(rows), nil
+}
+
+// ListForPatient returns the audit events about one patient, its visits and
+// its reports, oldest first. It is used only by the Art. 15 access export.
+func (r *Repository) ListForPatient(ctx context.Context, q *db.Queries, tenantID, patientID uuid.UUID, limit int) ([]EventRecord, error) {
+	rows, err := q.ListAuditEventsForPatient(ctx, db.ListAuditEventsForPatientParams{
+		TenantID:  tenantID,
+		PatientID: patientID,
+		RowLimit:  int32(limit),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list patient audit events: %w", err)
+	}
+	return toEventRecords(rows), nil
+}
+
+func toEventRecords(rows []db.AuditEvent) []EventRecord {
 	result := make([]EventRecord, 0, len(rows))
 	for _, row := range rows {
 		event := EventRecord{
@@ -60,5 +78,5 @@ func (r *Repository) List(ctx context.Context, q *db.Queries, tenantID uuid.UUID
 		}
 		result = append(result, event)
 	}
-	return result, nil
+	return result
 }

@@ -31,10 +31,11 @@ type Handlers struct {
 	DisableUser          http.HandlerFunc
 	EnableUser           http.HandlerFunc
 
-	PatientCreate http.HandlerFunc
-	PatientList   http.HandlerFunc
-	PatientGet    http.HandlerFunc
-	PatientUpdate http.HandlerFunc
+	PatientCreate       http.HandlerFunc
+	PatientList         http.HandlerFunc
+	PatientGet          http.HandlerFunc
+	PatientUpdate       http.HandlerFunc
+	PatientAccessExport http.HandlerFunc
 
 	AssignmentCreate        http.HandlerFunc
 	AssignmentListByPatient http.HandlerFunc
@@ -172,6 +173,7 @@ func NewRouter(h Handlers) http.Handler {
 	mux.Handle(RouteCreatePatient, protected(h.PatientCreate))
 	mux.Handle(RoutePatient, protected(h.PatientGet))
 	mux.Handle(RouteUpdatePatient, protected(h.PatientUpdate))
+	mux.Handle(RoutePatientAccessExport, protected(h.PatientAccessExport))
 	mux.Handle(RoutePatientAssignments, protected(h.AssignmentListByPatient))
 	mux.Handle(RouteCreateAssignment, protected(h.AssignmentCreate))
 	mux.Handle(RouteAssignments, protected(h.AssignmentList))

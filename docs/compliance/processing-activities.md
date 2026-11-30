@@ -236,7 +236,7 @@ third country needs:
 
 | Right | Support in altserv | Gap |
 | --- | --- | --- |
-| Access (Art. 15) | Tenant users can read patient, visit, report and billing data through the API. | No one-click DSAR export. The operator must support a manual extract. |
+| Access (Art. 15) | Manual procedure in `docs/runbooks/data-subject-access.md`. A chef can call `GET /api/patients/{id}/access-export` for the patient, visits, reports and audit events. | The export does not cover assignments, activities, templates, billing and retention rows. The chef collects them by hand. |
 | Rectification (Art. 16) | Patient, visit, report and billing corrections exist. Report corrections are audited. | A corrected report keeps its transition history by design. |
 | Erasure (Art. 17) | No patient delete API. Tenant deletion cascades. | A controlled deletion procedure is required. See `deletion-policy.md`. |
 | Restriction (Art. 18) | Patient status can be set to `inactive` or `archived`. | No formal restriction flag or processing lock. |

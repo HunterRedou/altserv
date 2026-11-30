@@ -38,6 +38,9 @@ const (
 	RoutePatient       = "GET /api/patients/{id}"
 	RouteUpdatePatient = "PATCH /api/patients/{id}"
 
+	// Art. 15 GDPR access export for one patient. Chef only.
+	RoutePatientAccessExport = "GET /api/patients/{id}/access-export"
+
 	RoutePatientAssignments = "GET /api/patients/{id}/assignments"
 	RouteCreateAssignment   = "POST /api/patients/{id}/assignments"
 	RouteAssignments        = "GET /api/assignments"

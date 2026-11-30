@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/HunterRedou/altserv/internal/accessexport"
 	"github.com/HunterRedou/altserv/internal/activities"
 	"github.com/HunterRedou/altserv/internal/assignments"
 	"github.com/HunterRedou/altserv/internal/audit"
@@ -32,6 +33,7 @@ func (cfg *apiConfig) routes() http.Handler {
 	breakGlassHandler := cfg.breakGlassHandler()
 	retentionHandler := cfg.retentionHandler()
 	auditHandler := cfg.auditHandler()
+	accessExportHandler := cfg.accessExportHandler()
 
 	return server.NewRouter(server.Handlers{
 		App:                     cfg.middlewareMetricsInc(http.HandlerFunc(cfg.handlerApp)),
@@ -61,6 +63,7 @@ func (cfg *apiConfig) routes() http.Handler {
 		PatientList:             patientHandler.List,
 		PatientGet:              patientHandler.Get,
 		PatientUpdate:           patientHandler.Update,
+		PatientAccessExport:     accessExportHandler.Export,
 		AssignmentCreate:        assignmentHandler.Create,
 		AssignmentListByPatient: assignmentHandler.ListByPatient,
 		AssignmentList:          assignmentHandler.List,
@@ -205,6 +208,10 @@ func (cfg *apiConfig) auditHandler() *audit.Handler {
 	return audit.NewHandler(service, cfg.withTenant, auditActorFromContext, requestIDFromContext)
 }
 
+func (cfg *apiConfig) accessExportHandler() *accessexport.Handler {
+	return accessexport.NewHandler(cfg.accessExportService, cfg.withTenant, accessExportActorFromContext, requestIDFromContext)
+}
+
 func actorFromContext(ctx context.Context) (patients.Actor, bool) {
 	user, ok := authUserFromContext(ctx)
 	if !ok {
@@ -331,6 +338,18 @@ func auditActorFromContext(ctx context.Context) (audit.Actor, bool) {
 		return audit.Actor{}, false
 	}
 	return audit.Actor{
+		UserID:   user.ID,
+		TenantID: user.TenantID,
+		Role:     user.Role,
+	}, true
+}
+
+func accessExportActorFromContext(ctx context.Context) (accessexport.Actor, bool) {
+	user, ok := authUserFromContext(ctx)
+	if !ok {
+		return accessexport.Actor{}, false
+	}
+	return accessexport.Actor{
 		UserID:   user.ID,
 		TenantID: user.TenantID,
 		Role:     user.Role,

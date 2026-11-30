@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HunterRedou/altserv/internal/accessexport"
 	"github.com/HunterRedou/altserv/internal/activities"
 	"github.com/HunterRedou/altserv/internal/assignments"
 	"github.com/HunterRedou/altserv/internal/audit"
@@ -333,26 +334,28 @@ func newSessionTestAPIConfig(t *testing.T, conn *sql.DB) (*apiConfig, *db.Querie
 	patientService := patients.NewServiceWithSearch(patients.NewRepository(cipher), recorder, assignmentService, searchIndexer)
 	breakGlassService := breakglass.NewService(breakglass.NewRepository(), recorder, patientService)
 	retentionService := retention.NewService(retention.NewRepository(), recorder)
+	accessExportService := accessexport.NewService(patients.NewRepository(cipher), visits.NewRepository(), reports.NewRepository(cipher), audit.NewRepository(), recorder)
 	mfaBox, err := auth.NewSecretBox(testMFAKey(), 1)
 	if err != nil {
 		t.Fatalf("NewSecretBox: %v", err)
 	}
 	cfg := &apiConfig{
-		db:                queries,
-		dbConn:            conn,
-		platform:          "test",
-		mfaBox:            mfaBox,
-		auditRecorder:     recorder,
-		patientService:    patientService,
-		assignmentService: assignmentService,
-		catalogService:    catalogService,
-		activityService:   activityService,
-		templateService:   templateService,
-		visitService:      visitService,
-		reportService:     reportService,
-		billingService:    billingService,
-		breakGlassService: breakGlassService,
-		retentionService:  retentionService,
+		db:                  queries,
+		dbConn:              conn,
+		platform:            "test",
+		mfaBox:              mfaBox,
+		auditRecorder:       recorder,
+		patientService:      patientService,
+		assignmentService:   assignmentService,
+		catalogService:      catalogService,
+		activityService:     activityService,
+		templateService:     templateService,
+		visitService:        visitService,
+		reportService:       reportService,
+		billingService:      billingService,
+		breakGlassService:   breakGlassService,
+		retentionService:    retentionService,
+		accessExportService: accessExportService,
 		// Billing is off by default; the billing flow tests need the routes.
 		billingEnabled: true,
 		tenantRunner: func(ctx context.Context, tenantID uuid.UUID, fn func(*db.Queries) error) error {

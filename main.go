@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/HunterRedou/altserv/internal/accessexport"
 	"github.com/HunterRedou/altserv/internal/activities"
 	"github.com/HunterRedou/altserv/internal/assignments"
 	"github.com/HunterRedou/altserv/internal/audit"
@@ -50,6 +51,7 @@ type apiConfig struct {
 	billingService       *billing.Service
 	breakGlassService    *breakglass.Service
 	retentionService     *retention.Service
+	accessExportService  *accessexport.Service
 	loginLimiter         *loginRateLimiter
 	passwordResetLimiter *loginRateLimiter
 	mfaBox               *auth.SecretBox
@@ -127,6 +129,7 @@ func main() {
 	billingService := billing.NewServiceWithTransmitter(billing.NewRepository(), auditRecorder, billingTransmitter)
 	breakGlassService := breakglass.NewService(breakglass.NewRepository(), auditRecorder, patientService)
 	retentionService := retention.NewService(retention.NewRepository(), auditRecorder)
+	accessExportService := accessexport.NewService(patients.NewRepository(patientCipher), visits.NewRepository(), reports.NewRepository(patientCipher), audit.NewRepository(), auditRecorder)
 
 	apiCfg := apiConfig{
 		db:                   db.New(dbConn),
@@ -144,6 +147,7 @@ func main() {
 		billingService:       billingService,
 		breakGlassService:    breakGlassService,
 		retentionService:     retentionService,
+		accessExportService:  accessExportService,
 		loginLimiter:         newLoginRateLimiter(10, time.Minute),
 		passwordResetLimiter: newLoginRateLimiter(5, time.Minute),
 		mfaBox:               mfaBox,
