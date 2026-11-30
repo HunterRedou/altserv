@@ -55,10 +55,10 @@ Last update: 2026-11-30.
 
 | ID | Topic | Status |
 | --- | --- | --- |
-| D-1 | Hosting | answered; runtime must change: App Runner closed, confirm ECS Express Mode |
+| D-1 | Hosting | answered (ECS Express Mode, single-AZ, CLI runbooks) |
 | D-2 | RPO and RTO | answered |
 | D-3 | Activation and payment | answered |
-| D-4 | GDPR roles | partly answered (signer open) |
+| D-4 | GDPR roles | answered (owner signs Art. 28) |
 | D-5 | Pilot UI | answered (htmx, 9 screens) |
 | D-6 | Pilot scope | answered (two stages) |
 | D-7 | Support model | answered |
