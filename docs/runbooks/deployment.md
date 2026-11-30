@@ -78,8 +78,9 @@ On AWS RDS (WP-08), `docs/runbooks/aws-rds.md` step 7 has the exact commands:
 - Give passwords with `PGPASSWORD` and a keyword DSN
   (`host=... user=... sslmode=verify-full sslrootcert=...`), not in a URL.
 - The RDS master is not a superuser. It cannot `SET ROLE` to the roles that
-  `roles.sql` makes. To run `TestRuntimeRoleCannotEscalate` on RDS, grant the
-  roles for the test only and revoke them after the test.
+  `roles.sql` makes. To run `TestRuntimeRoleCannotEscalate` and
+  `TestRuntimeRolePublicPaths` on RDS, grant the roles for the test only and
+  revoke them after the test (`aws-rds.md` step 7.3).
 
 Local development keeps the `postgres` user. The roles are optional there;
 migration 029 creates `altserv_public` when it does not exist. To run
