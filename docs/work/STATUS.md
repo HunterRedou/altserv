@@ -37,7 +37,7 @@ Last update: 2026-11-30.
 | WP-16 | Remove VIES | 3 | WP-15 | blocked |
 | WP-17 | Mail provider adapter | 3 | WP-06, D-1 | blocked |
 | WP-18 | Operator-only tenant | 3 | D-7, WP-05 | blocked |
-| WP-19 | Art. 15 export | 3 | none | open |
+| WP-19 | Art. 15 export | 3 | none | done (`839b58d`) |
 | WP-20 | Pilot UI (overview, htmx) | 4 | D-5, D-6 | split into WP-20a to WP-20j |
 | WP-20a | UI foundation | 4 | WP-21 | open |
 | WP-20b | Login and MFA | 4 | WP-20a | open |
