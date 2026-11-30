@@ -18,6 +18,7 @@
 
 Runbooks are in `docs/runbooks`:
 - `aws-network.md`
+- `aws-rds.md`
 - `database-recovery.md`
 - `key-rotation.md`
 - `incident-response.md`
